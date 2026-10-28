@@ -1,0 +1,34 @@
+# Secrets and credentials - never commit
+.env
+.env.*
+*.pem
+*.key
+credentials
+config.json
+secrets.*
+*.tfvars
+samconfig.local.toml
+
+# AWS / SAM build output
+.aws-sam/
+.aws/
+cdk.out/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node / editor / OS
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+
+# Raw logs and unredacted evidence (redact before moving into evidence/)
+*.log
+raw-evidence/
