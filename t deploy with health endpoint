@@ -1,0 +1,85 @@
+[1mdiff --git a/cost-analysis.md b/cost-analysis.md[m
+[1mnew file mode 100644[m
+[1mindex 0000000..7f99f74[m
+[1m--- /dev/null[m
+[1m+++ b/cost-analysis.md[m
+[36m@@ -0,0 +1,10 @@[m
+[32m+[m[32m# Cost ledger[m
+[32m+[m
+[32m+[m[32mDay 3, tooling setup, ₹0[m
+[32m+[m
+[32m+[m[32m| Date | Resource | Expected cost | Actual cost |[m
+[32m+[m[32m| --- | --- | --- | --- |[m
+[32m+[m[32m| 2026-11-05 | Local development tooling | ₹0 | ₹0 |[m
+[32m+[m
+[32m+[m
+[32m+[m[32mDay 4, Lambda + API Gateway + CloudFormation, about ₹0[m
+\ No newline at end of file[m
+[1mdiff --git a/src/__init__.py b/src/__init__.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..e69de29[m
+[1mdiff --git a/src/handlers/__init__.py b/src/handlers/__init__.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..e69de29[m
+[1mdiff --git a/src/handlers/health.py b/src/handlers/health.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..9c67a87[m
+[1m--- /dev/null[m
+[1m+++ b/src/handlers/health.py[m
+[36m@@ -0,0 +1,9 @@[m
+[32m+[m[32mimport json[m
+[32m+[m
+[32m+[m
+[32m+[m[32mdef handler(event, context):[m
+[32m+[m[32m    return {[m
+[32m+[m[32m        "statusCode": 200,[m
+[32m+[m[32m        "headers": {"Content-Type": "application/json"},[m
+[32m+[m[32m        "body": json.dumps({"status": "ok", "service": "cloudguardian"}),[m
+[32m+[m[32m    }[m
+[1mdiff --git a/template.yaml b/template.yaml[m
+[1mnew file mode 100644[m
+[1mindex 0000000..6e7b47b[m
+[1m--- /dev/null[m
+[1m+++ b/template.yaml[m
+[36m@@ -0,0 +1,26 @@[m
+[32m+[m[32mAWSTemplateFormatVersion: '2010-09-09'[m
+[32m+[m[32mTransform: AWS::Serverless-2016-10-31[m
+[32m+[m[32mDescription: CloudGuardian - Day 4 health check[m
+[32m+[m
+[32m+[m[32mGlobals:[m
+[32m+[m[32m  Function:[m
+[32m+[m[32m    Runtime: python3.12[m
+[32m+[m[32m    Timeout: 10[m
+[32m+[m[32m    MemorySize: 128[m
+[32m+[m
+[32m+[m[32mResources:[m
+[32m+[m[32m  HealthFunction:[m
+[32m+[m[32m    Type: AWS::Serverless::Function[m
+[32m+[m[32m    Properties:[m
+[32m+[m[32m      Handler: health.handler[m
+[32m+[m[32m      CodeUri: src/handlers/[m
+[32m+[m[32m      Events:[m
+[32m+[m[32m        Health:[m
+[32m+[m[32m          Type: Api[m
+[32m+[m[32m          Properties:[m
+[32m+[m[32m            Path: /health[m
+[32m+[m[32m            Method: get[m
+[32m+[m
+[32m+[m[32mOutputs:[m
+[32m+[m[32m  HealthUrl:[m
+[32m+[m[32m    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/health"[m
+\ No newline at end of file[m
+[1mdiff --git a/tests/unit/test_health.py b/tests/unit/test_health.py[m
+[1mnew file mode 100644[m
+[1mindex 0000000..8ca3e35[m
+[1m--- /dev/null[m
+[1m+++ b/tests/unit/test_health.py[m
+[36m@@ -0,0 +1,7 @@[m
+[32m+[m[32mimport json[m
+[32m+[m[32mfrom src.handlers.health import handler[m
+[32m+[m
+[32m+[m[32mdef test_health_returns_ok():[m
+[32m+[m[32m    resp = handler({}, None)[m
+[32m+[m[32m    assert resp["statusCode"] == 200[m
+[32m+[m[32m    assert json.loads(resp["body"])["status"] == "ok"[m
+\ No newline at end of file[m

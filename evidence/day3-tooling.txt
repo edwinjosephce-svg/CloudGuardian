@@ -1,0 +1,5 @@
+﻿Python 3.12.6
+aws-cli/2.34.35 Python/3.14.4 Windows/11 exe/AMD64
+SAM CLI, version 1.171.0
+cfn-lint 1.59.0
+pytest 9.2.0

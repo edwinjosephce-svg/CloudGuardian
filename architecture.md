@@ -79,7 +79,7 @@ Duplicate events are blocked with a conditional write on the event hash, so one 
 
 ## 6. Assumptions and decisions
 
-- One AWS Region, chosen on Day 3, used for everything.
+- One AWS Region: `ap-south-1` (Mumbai), used for everything.
 - All infrastructure is defined in SAM/CloudFormation, with no manual console creation.
 - DynamoDB is on-demand and CloudWatch log retention is 7 days, to stay inside the ₹1,000 budget.
 - No Docker, NAT Gateway or multi-Region.
