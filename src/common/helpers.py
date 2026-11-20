@@ -37,4 +37,5 @@ def clean_fields(data):
 
 
 def get_product_id(event):
-    return (event.get("pathParameters") or {}).get("productId")
+    value = (event.get("pathParameters") or {}).get("productId")
+    return value.lower() if isinstance(value, str) else value

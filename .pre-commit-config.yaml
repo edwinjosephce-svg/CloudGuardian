@@ -1,0 +1,16 @@
+minimum_pre_commit_version: '4.4.0'
+repos:
+  - repo: local
+    hooks:
+      - id: pytest
+        name: Python tests
+        entry: python -m pytest -q
+        language: unsupported
+        files: '^(src/|tests/|pytest\.ini$|requirements-dev\.txt$)'
+        pass_filenames: false
+
+      - id: cfn-lint
+        name: SAM template lint
+        entry: cfn-lint
+        language: unsupported
+        files: '^template\.yaml$'

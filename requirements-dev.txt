@@ -2,3 +2,4 @@ pytest
 moto[dynamodb,sns,sqs]
 cfn-lint
 boto3
+pre-commit>=4.4.0
