@@ -1,7 +1,7 @@
 import json
 import pytest
-from src.common.validation import validate_product
-from src.common.responses import bad_request, server_error
+from common.validation import validate_product
+from common.responses import bad_request, server_error
 
 
 def good():
@@ -89,3 +89,9 @@ def test_server_error_hides_details():
     resp = server_error()
     assert resp["statusCode"] == 500
     assert "Traceback" not in resp["body"]
+
+
+def test_nan_price_rejected():
+    data = good()
+    data["price"] = float("nan")
+    assert "price must be a finite number" in validate_product(data)

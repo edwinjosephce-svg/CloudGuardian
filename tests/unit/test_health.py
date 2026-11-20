@@ -1,5 +1,5 @@
 import json
-from src.handlers.health import handler
+from handlers.health import handler
 
 def test_health_returns_ok():
     resp = handler({}, None)
