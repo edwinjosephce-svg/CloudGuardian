@@ -1,0 +1,19 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.6, pytest-9.2.0, pluggy-1.7.0 -- D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian
+configfile: pytest.ini
+plugins: platformdirs-4.14.8
+collecting ... collected 9 items
+
+tests/integration/test_deployed_crud.py::test_create_returns_product PASSED [ 11%]
+tests/integration/test_deployed_crud.py::test_get_returns_same_product PASSED [ 22%]
+tests/integration/test_deployed_crud.py::test_list_contains_product PASSED [ 33%]
+tests/integration/test_deployed_crud.py::test_update_changes_quantity_only PASSED [ 44%]
+tests/integration/test_deployed_crud.py::test_delete_removes_product PASSED [ 55%]
+tests/integration/test_deployed_crud.py::test_invalid_input_rejected PASSED [ 66%]
+tests/integration/test_deployed_crud.py::test_unknown_field_rejected PASSED [ 77%]
+tests/integration/test_deployed_crud.py::test_missing_product_returns_404 PASSED [ 88%]
+tests/integration/test_deployed_crud.py::test_bad_id_returns_400 PASSED  [100%]
+
+============================== 9 passed in 5.99s ==============================
