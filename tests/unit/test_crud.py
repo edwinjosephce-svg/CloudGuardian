@@ -7,11 +7,12 @@ from handlers.get_product import handler as get
 from handlers.list_products import handler as list_all
 from handlers.update_product import handler as update
 
-
+ADMIN = {"authorizer": {"claims": {"cognito:groups": "admin"}}}
 def event(body=None, product_id=None, raw=None):
     return {
         "body": raw if raw is not None else (json.dumps(body) if body is not None else None),
         "pathParameters": {"productId": product_id} if product_id else None,
+        "requestContext": ADMIN,
     }
 
 

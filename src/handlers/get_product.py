@@ -9,7 +9,7 @@ logger.setLevel(logging.INFO)
 
 
 def handler(event, context):
-    try:
+    try: 
         product_id = get_product_id(event)
         if not valid_product_id(product_id):
             return bad_request(["productId must be a valid UUID"])

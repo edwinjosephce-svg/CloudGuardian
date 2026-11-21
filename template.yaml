@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CloudGuardian - products tables and CRUD functions
+Description: CloudGuardian - products API with Cognito login
 
 Globals:
   Function:
@@ -13,6 +13,7 @@ Globals:
         TABLE_NAME: !Ref ProductsTable
 
 Resources:
+  # ---------- Data ----------
   ProductsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -35,6 +36,65 @@ Resources:
         - AttributeName: incidentId
           KeyType: HASH
 
+  # ---------- Login ----------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub "${AWS::StackName}-users"
+      UsernameAttributes:
+        - email
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub "${AWS::StackName}-client"
+      GenerateSecret: false
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: admin
+      Description: Can create, update and delete products
+
+  UserGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: user
+      Description: Read-only access to products
+
+  # ---------- API ----------
+  CloudGuardianApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: Prod
+      Auth:
+        DefaultAuthorizer: CognitoAuthorizer
+        Authorizers:
+          CognitoAuthorizer:
+            UserPoolArn: !GetAtt UserPool.Arn
+      MethodSettings:
+        - ResourcePath: "/*"
+          HttpMethod: "*"
+          ThrottlingBurstLimit: 20
+          ThrottlingRateLimit: 10
+
+  # ---------- Functions ----------
   HealthFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -44,8 +104,11 @@ Resources:
         Health:
           Type: Api
           Properties:
+            RestApiId: !Ref CloudGuardianApi
             Path: /health
             Method: get
+            Auth:
+              Authorizer: NONE
 
   CreateProductFunction:
     Type: AWS::Serverless::Function
@@ -57,17 +120,13 @@ Resources:
             - Effect: Allow
               Action: dynamodb:PutItem
               Resource: !GetAtt ProductsTable.Arn
-
-  GetProductFunction:
-    Type: AWS::Serverless::Function
-    Properties:
-      FunctionName: !Sub "${AWS::StackName}-get-product"
-      Handler: handlers.get_product.handler
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action: dynamodb:GetItem
-              Resource: !GetAtt ProductsTable.Arn
+      Events:
+        Create:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /products
+            Method: post
 
   ListProductsFunction:
     Type: AWS::Serverless::Function
@@ -79,6 +138,31 @@ Resources:
             - Effect: Allow
               Action: dynamodb:Scan
               Resource: !GetAtt ProductsTable.Arn
+      Events:
+        List:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /products
+            Method: get
+
+  GetProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-get-product"
+      Handler: handlers.get_product.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt ProductsTable.Arn
+      Events:
+        Get:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /products/{productId}
+            Method: get
 
   UpdateProductFunction:
     Type: AWS::Serverless::Function
@@ -90,6 +174,13 @@ Resources:
             - Effect: Allow
               Action: dynamodb:UpdateItem
               Resource: !GetAtt ProductsTable.Arn
+      Events:
+        Update:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /products/{productId}
+            Method: patch
 
   DeleteProductFunction:
     Type: AWS::Serverless::Function
@@ -101,10 +192,23 @@ Resources:
             - Effect: Allow
               Action: dynamodb:DeleteItem
               Resource: !GetAtt ProductsTable.Arn
+      Events:
+        Delete:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /products/{productId}
+            Method: delete
 
 Outputs:
+  ApiUrl:
+    Value: !Sub "https://${CloudGuardianApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
   HealthUrl:
-    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/health"
+    Value: !Sub "https://${CloudGuardianApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/health"
+  UserPoolId:
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Value: !Ref UserPoolClient
   ProductsTableName:
     Value: !Ref ProductsTable
   IncidentsTableName:

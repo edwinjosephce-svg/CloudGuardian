@@ -17,6 +17,7 @@ lam = boto3.client("lambda", region_name=REGION)
 
 
 def call(name, event):
+    event.setdefault("requestContext", {"authorizer": {"claims": {"cognito:groups": "admin"}}})
     """Invoke a deployed function and return (status_code, parsed_body)."""
     resp = lam.invoke(FunctionName=f"{STACK}-{name}", Payload=json.dumps(event).encode())
     payload = json.loads(resp["Payload"].read())

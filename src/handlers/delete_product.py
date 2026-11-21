@@ -1,10 +1,10 @@
 import logging
 
 from botocore.exceptions import ClientError
-
+from common.auth import is_admin
 from common.db import get_table
 from common.helpers import get_product_id, valid_product_id
-from common.responses import bad_request, not_found, response, server_error
+from common.responses import bad_request,forbidden, not_found, response, server_error
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -12,6 +12,9 @@ logger.setLevel(logging.INFO)
 
 def handler(event, context):
     try:
+        if not is_admin(event):
+            return forbidden()
+
         product_id = get_product_id(event)
         if not valid_product_id(product_id):
             return bad_request(["productId must be a valid UUID"])

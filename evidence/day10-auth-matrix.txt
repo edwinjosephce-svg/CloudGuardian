@@ -1,0 +1,18 @@
+﻿
+Test                  Expected Actual Result
+----                  -------- ------ ------
+health, no token           200    200 PASS  
+list, no token             401    401 PASS  
+list, garbage token        401    401 PASS  
+list, user                 200    200 PASS  
+create, user               403    403 PASS  
+create, admin              201    201 PASS  
+get, user                  200    200 PASS  
+update, user               403    403 PASS  
+delete, user               403    403 PASS  
+update, admin              200    200 PASS  
+create invalid, admin      400    400 PASS  
+delete, admin              200    200 PASS  
+get deleted, admin         404    404 PASS  
+
+
