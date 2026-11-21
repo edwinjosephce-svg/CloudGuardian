@@ -1,19 +1,45 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: CloudGuardian - Day 4 health check
+Description: CloudGuardian - products tables and CRUD functions
 
 Globals:
   Function:
     Runtime: python3.12
     Timeout: 10
     MemorySize: 128
+    CodeUri: src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ProductsTable
 
 Resources:
+  ProductsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: productId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: productId
+          KeyType: HASH
+
+  IncidentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: incidentId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: incidentId
+          KeyType: HASH
+
   HealthFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: health.handler
-      CodeUri: src/handlers/
+      FunctionName: !Sub "${AWS::StackName}-health"
+      Handler: handlers.health.handler
       Events:
         Health:
           Type: Api
@@ -21,6 +47,65 @@ Resources:
             Path: /health
             Method: get
 
+  CreateProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-create-product"
+      Handler: handlers.create_product.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt ProductsTable.Arn
+
+  GetProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-get-product"
+      Handler: handlers.get_product.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:GetItem
+              Resource: !GetAtt ProductsTable.Arn
+
+  ListProductsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-list-products"
+      Handler: handlers.list_products.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt ProductsTable.Arn
+
+  UpdateProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-update-product"
+      Handler: handlers.update_product.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt ProductsTable.Arn
+
+  DeleteProductFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-delete-product"
+      Handler: handlers.delete_product.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:DeleteItem
+              Resource: !GetAtt ProductsTable.Arn
+
 Outputs:
   HealthUrl:
     Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/health"
+  ProductsTableName:
+    Value: !Ref ProductsTable
+  IncidentsTableName:
+    Value: !Ref IncidentsTable
