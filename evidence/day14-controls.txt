@@ -1,0 +1,46 @@
+﻿
+Control                                                    Result Detail   
+-------                                                    ------ ------   
+Route GET /health uses NONE                                PASS   NONE     
+Route GET /products uses COGNITO_USER_POOLS                PASS   COGNITO_U
+                                                                  SER_POOLS
+Route POST /products uses COGNITO_USER_POOLS               PASS   COGNITO_U
+                                                                  SER_POOLS
+Route GET /products/{productId} uses COGNITO_USER_POOLS    PASS   COGNITO_U
+                                                                  SER_POOLS
+Route PATCH /products/{productId} uses COGNITO_USER_POOLS  PASS   COGNITO_U
+                                                                  SER_POOLS
+Route DELETE /products/{productId} uses COGNITO_USER_POOLS PASS   COGNITO_U
+                                                                  SER_POOLS
+API throttle is 10 per second, burst 20                    PASS   10.0 / 20
+Cognito: only admins can create users                      PASS   True     
+Cognito: password minimum length is 12 or more             PASS   12       
+Cognito: groups admin and user exist                       PASS   user,admi
+                                                                  n        
+Cognito: app client has no secret                          PASS   no       
+                                                                  secret   
+                                                                  stored   
+Only API Gateway may invoke create-product                 PASS   apigatewa
+                                                                  y.amazona
+                                                                  ws.com   
+Only API Gateway may invoke get-product                    PASS   apigatewa
+                                                                  y.amazona
+                                                                  ws.com   
+Only API Gateway may invoke list-products                  PASS   apigatewa
+                                                                  y.amazona
+                                                                  ws.com   
+Only API Gateway may invoke update-product                 PASS   apigatewa
+                                                                  y.amazona
+                                                                  ws.com   
+Only API Gateway may invoke delete-product                 PASS   apigatewa
+                                                                  y.amazona
+                                                                  ws.com   
+template.yaml has no wildcard IAM                          PASS   0 matches
+At least one budget exists                                 PASS   1        
+                                                                  budget(s)
+Root account has MFA                                       PASS   1        
+Root account has no access keys                            PASS   0        
+Admin IAM user has MFA                                     PASS   1        
+                                                                  device(s)
+
+
