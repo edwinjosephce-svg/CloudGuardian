@@ -86,3 +86,8 @@ def test_errors_are_logged_but_not_leaked(table, monkeypatch, caplog):
     assert resp["statusCode"] == 500
     assert any(r.levelname == "ERROR" for r in caplog.records)
     assert "TABLE_NAME" not in resp["body"]
+    
+def test_oversized_body_rejected_before_parsing(table):
+    resp = create(event(raw="x" * 20_000), None)
+    assert resp["statusCode"] == 400
+    assert "too large" in resp["body"]

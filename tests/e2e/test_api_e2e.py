@@ -199,3 +199,42 @@ def test_bad_product_id_returns_400(outputs, admin_token):
 
 def test_unknown_route_is_not_served(outputs, admin_token):
     assert api(outputs, "GET", "/nothing-here", admin_token)[0] in (403, 404)
+
+    # ---------- Day 13: abuse cases ----------
+@pytest.mark.parametrize(
+    "name",
+    ["'; DROP TABLE products; --", "<script>alert(1)</script>", "${jndi:ldap://x}", "../../etc/passwd"],
+)
+def test_hostile_strings_are_stored_as_plain_text(outputs, admin_token, name):
+    data = {"name": name, "category": "abuse", "price": 1, "quantity": 1}
+    status, created = api(outputs, "POST", "/products", admin_token, data)
+    assert status == 201
+    pid = created["productId"]
+    try:
+        status, body = api(outputs, "GET", f"/products/{pid}", admin_token)
+        assert body["name"] == name  # returned exactly as stored, never executed
+    finally:
+        api(outputs, "DELETE", f"/products/{pid}", admin_token)
+
+
+def test_injection_in_id_is_rejected(outputs, admin_token):
+    assert api(outputs, "GET", "/products/%27%20OR%201%3D1", admin_token)[0] in (400, 403)
+
+
+def test_empty_body_is_rejected(outputs, admin_token):
+    assert api(outputs, "POST", "/products", admin_token)[0] == 400
+
+
+def test_oversized_body_is_rejected(outputs, admin_token):
+    data = {"name": "x" * 50_000, "category": "c", "price": 1, "quantity": 1}
+    status, _ = api(outputs, "POST", "/products", admin_token, data)
+    assert status == 400
+
+
+def test_privilege_claim_in_body_is_ignored(outputs, user_token):
+    data = {"name": "x", "category": "c", "price": 1, "quantity": 1, "cognito:groups": "admin"}
+    assert api(outputs, "POST", "/products", user_token, data)[0] == 403
+
+
+def test_unsupported_method_is_blocked(outputs, admin_token):
+    assert api(outputs, "PUT", "/products", admin_token, {})[0] in (401, 403, 404, 405)

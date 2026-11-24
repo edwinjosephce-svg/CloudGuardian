@@ -1,0 +1,37 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.6, pytest-9.2.0, pluggy-1.7.0 -- D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian
+configfile: pytest.ini
+plugins: platformdirs-4.14.8
+collecting ... collected 27 items
+
+tests/e2e/test_api_e2e.py::test_health_is_public PASSED                  [  3%]
+tests/e2e/test_api_e2e.py::test_no_token_is_rejected[GET-/products] PASSED [  7%]
+tests/e2e/test_api_e2e.py::test_no_token_is_rejected[POST-/products] PASSED [ 11%]
+tests/e2e/test_api_e2e.py::test_no_token_is_rejected[GET-/products/0df4965b-adcb-41cc-bc4a-157dfe3d7784] PASSED [ 14%]
+tests/e2e/test_api_e2e.py::test_no_token_is_rejected[PATCH-/products/0df4965b-adcb-41cc-bc4a-157dfe3d7784] PASSED [ 18%]
+tests/e2e/test_api_e2e.py::test_no_token_is_rejected[DELETE-/products/0df4965b-adcb-41cc-bc4a-157dfe3d7784] PASSED [ 22%]
+tests/e2e/test_api_e2e.py::test_garbage_token_is_rejected PASSED         [ 25%]
+tests/e2e/test_api_e2e.py::test_tampered_token_is_rejected PASSED        [ 29%]
+tests/e2e/test_api_e2e.py::test_admin_token_contents PASSED              [ 33%]
+tests/e2e/test_api_e2e.py::test_user_token_has_no_admin_group PASSED     [ 37%]
+tests/e2e/test_api_e2e.py::test_user_can_read PASSED                     [ 40%]
+tests/e2e/test_api_e2e.py::test_user_cannot_write_and_nothing_changes PASSED [ 44%]
+tests/e2e/test_api_e2e.py::test_admin_lifecycle PASSED                   [ 48%]
+tests/e2e/test_api_e2e.py::test_invalid_input_returns_400 PASSED         [ 51%]
+tests/e2e/test_api_e2e.py::test_unknown_field_returns_400 PASSED         [ 55%]
+tests/e2e/test_api_e2e.py::test_huge_name_returns_400 PASSED             [ 59%]
+tests/e2e/test_api_e2e.py::test_bad_product_id_returns_400 PASSED        [ 62%]
+tests/e2e/test_api_e2e.py::test_unknown_route_is_not_served PASSED       [ 66%]
+tests/e2e/test_api_e2e.py::test_hostile_strings_are_stored_as_plain_text['; DROP TABLE products; --] PASSED [ 70%]
+tests/e2e/test_api_e2e.py::test_hostile_strings_are_stored_as_plain_text[<script>alert(1)</script>] PASSED [ 74%]
+tests/e2e/test_api_e2e.py::test_hostile_strings_are_stored_as_plain_text[${jndi:ldap://x}] PASSED [ 77%]
+tests/e2e/test_api_e2e.py::test_hostile_strings_are_stored_as_plain_text[../../etc/passwd] PASSED [ 81%]
+tests/e2e/test_api_e2e.py::test_injection_in_id_is_rejected PASSED       [ 85%]
+tests/e2e/test_api_e2e.py::test_empty_body_is_rejected PASSED            [ 88%]
+tests/e2e/test_api_e2e.py::test_oversized_body_is_rejected PASSED        [ 92%]
+tests/e2e/test_api_e2e.py::test_privilege_claim_in_body_is_ignored PASSED [ 96%]
+tests/e2e/test_api_e2e.py::test_unsupported_method_is_blocked PASSED     [100%]
+
+============================= 27 passed in 27.98s =============================

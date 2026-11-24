@@ -1,0 +1,11 @@
+﻿
+Function       OnProducts          OnIncidents Elsewhere Result
+--------       ----------          ----------- --------- ------
+create-product dynamodb:PutItem                          PASS  
+get-product    dynamodb:GetItem                          PASS  
+list-products  dynamodb:Scan                             PASS  
+update-product dynamodb:UpdateItem                       PASS  
+delete-product dynamodb:DeleteItem                       PASS  
+health                                                   PASS  
+
+

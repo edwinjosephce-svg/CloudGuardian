@@ -1,5 +1,6 @@
 import json
 import uuid
+MAX_BODY_BYTES = 10_000
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -17,8 +18,11 @@ def now_iso():
 
 def parse_json_body(event):
     """Return (data, error_message). Exactly one of them is None."""
+    body = event.get("body") or ""
+    if len(body) > MAX_BODY_BYTES:
+        return None, "Request body too large"
     try:
-        return json.loads(event.get("body") or ""), None
+        return json.loads(body), None
     except (json.JSONDecodeError, TypeError):
         return None, "Request body must be valid JSON"
 
