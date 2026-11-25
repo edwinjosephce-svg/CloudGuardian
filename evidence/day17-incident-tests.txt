@@ -1,0 +1,44 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.6, pytest-9.2.0, pluggy-1.7.0 -- D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\study materials\projects\cloud guardian\CloudGuardian-day1\CloudGuardian
+configfile: pytest.ini
+plugins: platformdirs-4.14.8
+collecting ... collected 34 items
+
+tests/unit/test_incidents.py::test_real_open_ssh_is_high PASSED          [  2%]
+tests/unit/test_incidents.py::test_ipv6_open_is_detected PASSED          [  5%]
+tests/unit/test_incidents.py::test_private_cidr_is_not_open_to_world PASSED [  8%]
+tests/unit/test_incidents.py::test_benign_create_is_unclassified PASSED  [ 11%]
+tests/unit/test_incidents.py::test_logging_disabled_is_critical[cloudtrail-stoplogging.json] PASSED [ 14%]
+tests/unit/test_incidents.py::test_logging_disabled_is_critical[cloudtrail-deletetrail.json] PASSED [ 17%]
+tests/unit/test_incidents.py::test_admin_policy_is_critical PASSED       [ 20%]
+tests/unit/test_incidents.py::test_readonly_policy_is_medium PASSED      [ 23%]
+tests/unit/test_incidents.py::test_port_severity[tcp-22-22-HIGH] PASSED  [ 26%]
+tests/unit/test_incidents.py::test_port_severity[tcp-3389-3389-HIGH] PASSED [ 29%]
+tests/unit/test_incidents.py::test_port_severity[tcp-3306-3306-HIGH] PASSED [ 32%]
+tests/unit/test_incidents.py::test_port_severity[tcp-20-25-HIGH] PASSED  [ 35%]
+tests/unit/test_incidents.py::test_port_severity[tcp-443-443-LOW] PASSED [ 38%]
+tests/unit/test_incidents.py::test_port_severity[tcp-80-80-LOW] PASSED   [ 41%]
+tests/unit/test_incidents.py::test_port_severity[tcp-8080-8080-MEDIUM] PASSED [ 44%]
+tests/unit/test_incidents.py::test_port_severity[tcp-0-65535-CRITICAL] PASSED [ 47%]
+tests/unit/test_incidents.py::test_port_severity[-1-None-None-CRITICAL] PASSED [ 50%]
+tests/unit/test_incidents.py::test_highest_severity_wins PASSED          [ 52%]
+tests/unit/test_incidents.py::test_private_range_is_ignored_when_mixed_with_world PASSED [ 55%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[not a dict] PASSED [ 58%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[None] PASSED  [ 61%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[bad2] PASSED  [ 64%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[bad3] PASSED  [ 67%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[bad4] PASSED  [ 70%]
+tests/unit/test_incidents.py::test_bad_events_are_rejected[bad5] PASSED  [ 73%]
+tests/unit/test_incidents.py::test_incident_id_is_stable_and_unique PASSED [ 76%]
+tests/unit/test_incidents.py::test_handler_records_incident PASSED       [ 79%]
+tests/unit/test_incidents.py::test_stored_item_has_only_the_expected_fields PASSED [ 82%]
+tests/unit/test_incidents.py::test_duplicate_delivery_is_ignored PASSED  [ 85%]
+tests/unit/test_incidents.py::test_duplicate_flood_creates_one_incident PASSED [ 88%]
+tests/unit/test_incidents.py::test_different_events_make_different_incidents PASSED [ 91%]
+tests/unit/test_incidents.py::test_invalid_event_raises_so_it_reaches_the_dead_letter_queue PASSED [ 94%]
+tests/unit/test_incidents.py::test_long_text_is_clipped PASSED           [ 97%]
+tests/unit/test_incidents.py::test_storage_failure_is_raised_not_swallowed PASSED [100%]
+
+============================= 34 passed in 3.07s ==============================
