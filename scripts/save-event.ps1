@@ -29,5 +29,6 @@ $envelope = [ordered]@{
     resources     = @()
     detail        = $record
 }
-$envelope | ConvertTo-Json -Depth 30 | Set-Content -Encoding utf8 $OutFile
+$text = $envelope | ConvertTo-Json -Depth 30
+[IO.File]::WriteAllText((Join-Path $PWD.Path $OutFile), $text, (New-Object Text.UTF8Encoding $false))
 Write-Host "Saved $OutFile"

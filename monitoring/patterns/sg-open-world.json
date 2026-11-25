@@ -1,0 +1,24 @@
+{
+  "source": ["aws.ec2"],
+  "detail-type": ["AWS API Call via CloudTrail"],
+  "detail": {
+    "eventSource": ["ec2.amazonaws.com"],
+    "eventName": ["AuthorizeSecurityGroupIngress"],
+    "$or": [
+      {
+        "requestParameters": {
+          "ipPermissions": {
+            "items": { "ipRanges": { "items": { "cidrIp": ["0.0.0.0/0"] } } }
+          }
+        }
+      },
+      {
+        "requestParameters": {
+          "ipPermissions": {
+            "items": { "ipv6Ranges": { "items": { "cidrIpv6": ["::/0"] } } }
+          }
+        }
+      }
+    ]
+  }
+}

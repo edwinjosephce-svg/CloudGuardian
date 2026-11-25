@@ -1,0 +1,46 @@
+{
+    "version":  "0",
+    "id":  "76aa0ad6-0410-46e6-86f5-3880d99aed39",
+    "detail-type":  "AWS API Call via CloudTrail",
+    "source":  "aws.iam",
+    "account":  "111122223333",
+    "time":  "2026-11-25T11:03:40Z",
+    "region":  "us-east-1",
+    "resources":  [
+
+                  ],
+    "detail":  {
+                   "eventVersion":  "1.11",
+                   "userIdentity":  {
+                                        "type":  "IAMUser",
+                                        "principalId":  "AIDAEXAMPLE",
+                                        "arn":  "arn:aws:iam::111122223333:user/admin-user",
+                                        "accountId":  "111122223333",
+                                        "accessKeyId":  "AKIAEXAMPLE",
+                                        "userName":  "admin-user"
+                                    },
+                   "eventTime":  "2026-11-25T11:03:40Z",
+                   "eventSource":  "iam.amazonaws.com",
+                   "eventName":  "AttachUserPolicy",
+                   "awsRegion":  "us-east-1",
+                   "sourceIPAddress":  "203.0.113.10",
+                   "userAgent":  "aws-cli/2.34.35 md/awscrt#0.32.1 ua/2.1 os/windows#11 md/arch#amd64 lang/python#3.14.4 md/pyimpl#CPython m/Z,E,n,b cfg/retry-mode#standard md/installer#exe md/prompt#off md/command#iam.attach-user-policy",
+                   "requestParameters":  {
+                                             "userName":  "cg-day15-test-user",
+                                             "policyArn":  "arn:aws:iam::aws:policy/AdministratorAccess"
+                                         },
+                   "responseElements":  null,
+                   "requestID":  "ba679061-6ac5-43ae-ae57-531b75f7f111",
+                   "eventID":  "76aa0ad6-0410-46e6-86f5-3880d99aed39",
+                   "readOnly":  false,
+                   "eventType":  "AwsApiCall",
+                   "managementEvent":  true,
+                   "recipientAccountId":  "111122223333",
+                   "eventCategory":  "Management",
+                   "tlsDetails":  {
+                                      "tlsVersion":  "TLSv1.3",
+                                      "cipherSuite":  "TLS_AES_128_GCM_SHA256",
+                                      "clientProvidedHostHeader":  "iam.amazonaws.com"
+                                  }
+               }
+}

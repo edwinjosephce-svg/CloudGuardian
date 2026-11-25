@@ -1,0 +1,18 @@
+﻿
+Pattern          Event                                 Expected Actual Resu
+                                                                       lt  
+-------          -----                                 -------- ------ ----
+sg-open-world    sg-open-ssh.json                          True   True PASS
+sg-open-world    sg-create-benign.json                    False  False PASS
+sg-open-world    iam-attach-policy.json                   False  False PASS
+sg-open-world    synthetic/sg-open-ipv6.json               True   True PASS
+sg-open-world    synthetic/sg-open-private.json           False  False PASS
+logging-disabled synthetic/cloudtrail-stoplogging.json     True   True PASS
+logging-disabled synthetic/cloudtrail-deletetrail.json     True   True PASS
+logging-disabled synthetic/cloudtrail-createtrail.json    False  False PASS
+logging-disabled sg-open-ssh.json                         False  False PASS
+iam-admin-policy iam-attach-policy.json                   False  False PASS
+iam-admin-policy synthetic/iam-attach-admin.json           True   True PASS
+iam-admin-policy sg-open-ssh.json                         False  False PASS
+
+
