@@ -1,7 +1,8 @@
 param(
     [string]$Region,
     [string]$EventName,
-    [string]$OutFile
+    [string]$OutFile,
+    [string]$UserName = "edwiniam"
 )
 
 $e = aws cloudtrail lookup-events --region $Region --lookup-attributes AttributeKey=EventName,AttributeValue=$EventName --max-results 1 | ConvertFrom-Json
@@ -9,11 +10,11 @@ if (-not $e.Events) { Write-Host "Not found yet: $EventName in $Region"; exit 1 
 
 # Remove anything personal before the event is saved.
 $raw = $e.Events[0].CloudTrailEvent
+$raw = $raw -replace [regex]::Escape($UserName), 'admin-user'
 $raw = $raw -replace '\d{12}', '111122223333'
 $raw = $raw -replace '"sourceIPAddress":"[^"]*"', '"sourceIPAddress":"203.0.113.10"'
 $raw = $raw -replace '"accessKeyId":"[^"]*"', '"accessKeyId":"AKIAEXAMPLE"'
 $raw = $raw -replace '"principalId":"[^"]*"', '"principalId":"AIDAEXAMPLE"'
-$raw = $raw -replace '"userName":"[^"]*"', '"userName":"admin-user"'
 $record = $raw | ConvertFrom-Json
 
 # Wrap it the way EventBridge delivers it to a Lambda.

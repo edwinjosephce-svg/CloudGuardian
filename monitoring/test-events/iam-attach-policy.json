@@ -14,7 +14,7 @@
                    "userIdentity":  {
                                         "type":  "IAMUser",
                                         "principalId":  "AIDAEXAMPLE",
-                                        "arn":  "arn:aws:iam::111122223333:user/edwiniam",
+                                        "arn":  "arn:aws:iam::111122223333:user/admin-user",
                                         "accountId":  "111122223333",
                                         "accessKeyId":  "AKIAEXAMPLE",
                                         "userName":  "admin-user"
@@ -26,7 +26,7 @@
                    "sourceIPAddress":  "203.0.113.10",
                    "userAgent":  "aws-cli/2.34.35 md/awscrt#0.32.1 ua/2.1 os/windows#11 md/arch#amd64 lang/python#3.14.4 md/pyimpl#CPython m/Z,E,n,b cfg/retry-mode#standard md/installer#exe md/prompt#off md/command#iam.attach-user-policy",
                    "requestParameters":  {
-                                             "userName":  "admin-user",
+                                             "userName":  "cg-day15-test-user",
                                              "policyArn":  "arn:aws:iam::aws:policy/ReadOnlyAccess"
                                          },
                    "responseElements":  null,
