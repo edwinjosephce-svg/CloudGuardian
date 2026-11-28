@@ -1,8 +1,8 @@
 # CloudGuardian
 
-Secure serverless inventory API with automated incident detection, operational monitoring, and a tested disaster-recovery procedure on AWS.
+Secure serverless inventory API with automated incident detection on AWS.
 
-> **Status:** Day 1 of 30. This README is a placeholder and will be rewritten on Day 29 once everything is built and tested.
+> **Day 18 of 30.** This README will be rewritten on Day 29 once everything is built and tested.
 
 ## Honesty labels
 
@@ -17,7 +17,7 @@ Every feature in this repository is marked as one of:
 | Products API (API Gateway, Lambda, DynamoDB) | Planned |
 | Cognito authentication and authorization | Planned |
 | Least-privilege IAM roles | Planned |
-| Incident detection (CloudTrail, EventBridge, Lambda, SNS) | Planned |
+| Incident detection (CloudTrail, EventBridge, Lambda, DynamoDB, SQS) | Deployed in `ap-south-1`. The live tests produced one HIGH incident for public SSH ingress and one CRITICAL incident for `StopLogging`. |
 | Monitoring (CloudWatch) | Planned |
 | Disaster recovery (DynamoDB PITR restore) | Planned |
 | Infrastructure as code (SAM / CloudFormation) | Planned |

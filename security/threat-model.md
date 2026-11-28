@@ -19,7 +19,7 @@ Status key: **Done** means built and proven. **Partial** means built with a stat
 | 11 | Request flood causes cost or outage | API throttle of 10 per second (burst 20), billing budget alerts | Partial | Configured and checked, not load-tested |
 | 12 | Stolen user password or token | 12+ character password policy, tokens expire in 1 hour | Partial | test_admin_token_contents. Weak points: no MFA for app users, password login flow is for testing only |
 | 13 | Nobody knows who changed what | Logging of who made each admin change | Planned | Day 19 (structured logging with the caller ID) |
-| 14 | A risky AWS change goes unnoticed (open firewall, new admin) | CloudTrail, EventBridge rules, incident handler, email alert | Planned | Week 3 |
+| 14 | A risky AWS change goes unnoticed (open firewall, new admin) | CloudTrail, EventBridge rules, incident handler, email alert | Partial | `scripts/check-day18.ps1` (18 checks passed) and the Day 18 live tests (one HIGH security group incident and one CRITICAL `StopLogging` incident). Email alerts are planned for Day 20, and IAM admin-policy detection is still planned. |
 | 15 | Products deleted by mistake or table corrupted | DynamoDB point-in-time recovery and a tested restore | Planned | Days 25-26 |
 | 16 | Logs fill up and cost money | 7-day log retention | Planned | Day 20 |
 

@@ -13,7 +13,7 @@ Rules only match write events. Read-only calls like Describe* are not delivered 
 - monitoring/patterns/sg-open-world.json: matches AuthorizeSecurityGroupIngress open to 0.0.0.0/0 or ::/0 (any port; severity is decided by the handler)
 - monitoring/patterns/logging-disabled.json: matches StopLogging and DeleteTrail
 - monitoring/patterns/iam-admin-policy.json: matches AdministratorAccess attached to a user, role or group (needs a us-east-1 rule, optional)
-- Tested with scripts/test-patterns.ps1 (12 cases). CloudTrail and admin-policy positives use synthetic events edited from real ones.
+- Tested with scripts/test-patterns.ps1 (12 cases). `StopLogging` uses a redacted real event captured on Day 18. `DeleteTrail` and admin-policy positives use synthetic fixtures.
 - Known gaps: ModifySecurityGroupRules not covered; trail edits other than StopLogging/DeleteTrail not covered.
 
 ## Severity rules (day 17, in src/common/incidents.py)
@@ -29,4 +29,15 @@ Rules only match write events. Read-only calls like Describe* are not delivered 
 | Another policy attached, or an unrecognised event | MEDIUM |
 
 Incident ID is a hash of the CloudTrail eventID, eventName and eventSource, so a repeat delivery is ignored.
-Malformed events raise an error and go to the dead-letter queue (day 18).
+
+## Deployment (Day 18)
+
+The CloudTrail trail records write management events in `ap-south-1`. EventBridge uses the logging trail to deliver matching events to the incident handler. The handler writes one DynamoDB incident per event ID. If the handler raises an error during an asynchronous invocation, Lambda retries up to twice, then sends the invocation record to the SQS dead-letter queue.
+
+The deployed handler recorded the SSH fixture as HIGH, treated a repeat invocation as a duplicate, and returned `InvalidEvent` for malformed input. The live SSH ingress test produced exactly one incident with severity `HIGH`, category `SECURITY_GROUP_OPEN_TO_WORLD`, and status `DETECTED`.
+
+The live `StopLogging` test produced exactly one incident with severity `CRITICAL`, category `AUDIT_LOGGING_DISABLED`, and status `DETECTED`. Logging was restored immediately and verified on.
+
+The asynchronous malformed fixture reached the queue with `RetriesExhausted` and `InvalidEvent` after three attempts. All 18 deployed configuration checks passed. [Day 18 check results](../evidence/day18-checks.txt)
+
+The ingress rule requires the nested `requestParameters.ipPermissions` layout. CloudTrail captured a legacy ingress request that used top-level port and CIDR fields, and that event produced no match. IAM admin-policy detection and email alerts are planned.

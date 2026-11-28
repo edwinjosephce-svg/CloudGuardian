@@ -57,9 +57,15 @@ foreach ($fn in "create-product", "get-product", "list-products", "update-produc
     Add-Check "Only API Gateway may invoke $fn" (($principals.Count -gt 0) -and ($bad.Count -eq 0)) ($principals -join ",")
 }
 
-# --- Template: no wildcard permissions ---
-$wild = @(Select-String -Path (Join-Path $PSScriptRoot "..\template.yaml") -Pattern "Action:.*\*|Resource:.*\*|AdministratorAccess|PowerUser")
-Add-Check "template.yaml has no wildcard IAM" ($wild.Count -eq 0) "$($wild.Count) matches"
+# --- Template: no broad policy grants ---
+$python = Join-Path $PSScriptRoot "..\.venv\Scripts\python.exe"
+if (-not (Test-Path -LiteralPath $python)) { $python = "python" }
+if (Get-Command $python -ErrorAction SilentlyContinue) {
+    $templatePolicy = & $python (Join-Path $PSScriptRoot "check-template-policies.py") (Join-Path $PSScriptRoot "..\template.yaml")
+    Add-Check "template.yaml policy grants avoid broad wildcards" ($LASTEXITCODE -eq 0) ($templatePolicy -join "; ")
+} else {
+    Add-Check "template.yaml policy grants avoid broad wildcards" $false "Python executable is unavailable"
+}
 
 # --- Account hygiene ---
 $acct = aws sts get-caller-identity --query Account --output text

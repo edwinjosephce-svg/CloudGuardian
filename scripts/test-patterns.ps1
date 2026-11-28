@@ -7,7 +7,7 @@ $cases = @(
     @("sg-open-world",     "test-events/iam-attach-policy.json",                  $false),
     @("sg-open-world",     "test-events/synthetic/sg-open-ipv6.json",             $true),
     @("sg-open-world",     "test-events/synthetic/sg-open-private.json",          $false),
-    @("logging-disabled",  "test-events/synthetic/cloudtrail-stoplogging.json",   $true),
+    @("logging-disabled",  "test-events/cloudtrail-stoplogging-real.json",        $true),
     @("logging-disabled",  "test-events/synthetic/cloudtrail-deletetrail.json",   $true),
     @("logging-disabled",  "test-events/synthetic/cloudtrail-createtrail.json",   $false),
     @("logging-disabled",  "test-events/sg-open-ssh.json",                        $false),

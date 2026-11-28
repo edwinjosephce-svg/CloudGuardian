@@ -1,0 +1,20 @@
+CloudGuardian Day 18 live verification
+28 November 2026 | cloudguardian-dev | ap-south-1
+
+Deployment
+- CloudFormation completed the update with 11 resource additions. The API health endpoint returned HTTP 200.
+- CloudTrail logging and log validation were on. S3 log delivery was observed without a delivery error.
+- Both enabled EventBridge rules matched the checked-in Day 16 patterns. The pattern test matrix passed 12 cases.
+
+Incident handling
+- The SSH fixture recorded one HIGH incident. Repeating the invocation returned duplicate.
+- A malformed synchronous invocation returned Unhandled with InvalidEvent and a missing-detail error.
+- A malformed asynchronous invocation returned 202. SQS received RetriesExhausted, 3 invocation attempts, and the InvalidEvent error. The matching SQS message was removed.
+- Public TCP 22 ingress on an unattached test security group produced exactly one HIGH SECURITY_GROUP_OPEN_TO_WORLD incident with status DETECTED. The group was deleted.
+- A legacy ingress call with top-level port and CIDR fields appeared in CloudTrail event history. The deployed rule did not match that request format. The test group was deleted.
+- The StopLogging test produced exactly one CRITICAL AUDIT_LOGGING_DISABLED incident with status DETECTED. Logging was restored immediately and verified on. The redacted source event is saved in monitoring/test-events/cloudtrail-stoplogging-real.json.
+- CloudWatch reported one invocation for each rule. Logs Insights returned recorded, duplicate, and invalid-event outcomes.
+
+Cleanup and billing
+- Removed the three test incidents. DynamoDB count was 0 and SQS reported 0 available, in-flight, and delayed messages.
+- November AWS account estimates rounded to USD 0.00 before and after the deployment. The November 29 billing recheck is scheduled.

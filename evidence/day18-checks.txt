@@ -1,0 +1,21 @@
+
+Check                                                           Result Detail
+-----                                                           ------ ------
+Trail exists and is logging to the stack bucket                 PASS   IsLogging=True
+Trail log file validation is on                                 PASS   True
+Trail records regional management writes                        PASS   ReadWriteType=WriteOnly
+Log bucket blocks all public access                             PASS   Four settings
+Log files expire after 7 days                                   PASS   7
+Log bucket uses SSE-S3                                          PASS   AES256
+Two detection rules exist and are enabled                       PASS   2 enabled of 2
+Rule targets the incident handler                               PASS   cloudguardian-dev-IncidentHandlerFunctionLoggingDis-rmuCllsQRATY
+Rule targets the incident handler                               PASS   cloudguardian-dev-IncidentHandlerFunctionOpenSecuri-DTf7OUDzCGiT
+Lambda resource policy allows the two EventBridge rules         PASS   2 rule grants
+Failed events go to the dead-letter queue                       PASS   OnFailure destination
+Retries are limited to 2 and events to 1 hour                   PASS   2 retries, 3600 seconds
+Dead-letter queue is encrypted and retains messages for 14 days PASS   1209600 seconds
+Handler can only PutItem on Incidents                           PASS   dynamodb:PutItem
+Handler cannot access Products with the checked actions         PASS   Allowed actions: 0
+Handler can only send to the queue                              PASS   sqs:SendMessage
+Role grants are scoped to Incidents, the queue, and Lambda logs PASS   Inline statements=2, managed policies=1
+Template policy grants avoid broad wildcards                    PASS   No broad policy grants found
