@@ -19,6 +19,8 @@ def now_iso():
 def parse_json_body(event):
     """Return (data, error_message). Exactly one of them is None."""
     body = event.get("body") or ""
+    if not isinstance(body, str):
+        return None, "Request body must be valid JSON"
     if len(body) > MAX_BODY_BYTES:
         return None, "Request body too large"
     try:

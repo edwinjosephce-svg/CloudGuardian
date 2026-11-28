@@ -13,3 +13,7 @@ def get_groups(event):
 
 def is_admin(event):
     return "admin" in get_groups(event)
+def get_caller(event):
+    """The caller's Cognito user ID (a random UUID). Never the email, never the token."""
+    claims = ((event.get("requestContext") or {}).get("authorizer") or {}).get("claims") or {}
+    return str(claims.get("sub") or "unknown")

@@ -1,0 +1,15 @@
+﻿
+Check                                        Result Detail             
+-----                                        ------ ------             
+Seven saved queries exist                    FAIL   1 found            
+Code logs only through common/logs.py        PASS   0 old-style calls  
+Insights can read the JSON fields            PASS   3 structured lines 
+Seen in the last 6 hours: incident_recorded  PASS   1 lines            
+Seen in the last 6 hours: incident_duplicate PASS   1 lines            
+Seen in the last 6 hours: invalid_event      PASS   1 lines            
+Seen in the last 6 hours: forbidden          PASS   1 lines            
+Seen in the last 6 hours: admin_action       PASS   3 lines            
+No tokens or test emails in any log          PASS   0 matches          
+Everything is committed                      FAIL   uncommitted changes
+
+

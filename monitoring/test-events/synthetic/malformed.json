@@ -1,4 +1,1 @@
-{
-  "detail-type": "AWS API Call via CloudTrail",
-  "detail": {}
-}
+{"detail-type":"AWS API Call via CloudTrail","detail":{}}

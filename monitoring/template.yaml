@@ -1,0 +1,240 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Parameters:
+  Env:
+    Type: String
+    Default: dev
+
+Resources:
+  LogBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    Properties:
+      BucketName: !Sub cloudguardian-trail-${AWS::AccountId}-${Env}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-30d
+            Status: Enabled
+            ExpirationInDays: 30
+
+  LogBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref LogBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AclCheck
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:GetBucketAcl
+            Resource: !GetAtt LogBucket.Arn
+          - Sid: Write
+            Effect: Allow
+            Principal: { Service: cloudtrail.amazonaws.com }
+            Action: s3:PutObject
+            Resource: !Sub ${LogBucket.Arn}/AWSLogs/${AWS::AccountId}/*
+            Condition:
+              StringEquals: { 's3:x-amz-acl': 'bucket-owner-full-control' }
+
+  Trail:
+    Type: AWS::CloudTrail::Trail
+    DependsOn: LogBucketPolicy
+    Properties:
+      TrailName: !Sub cloudguardian-trail-${Env}
+      S3BucketName: !Ref LogBucket
+      IsLogging: true
+      IsMultiRegionTrail: false
+      IncludeGlobalServiceEvents: false
+      EnableLogFileValidation: true
+
+  IncidentDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub cloudguardian-incident-dlq-${Env}
+      MessageRetentionPeriod: 1209600
+
+  IncidentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub cloudguardian-incident-handler-${Env}
+      CodeUri: ../src/incident_handler/
+      Handler: app.lambda_handler
+      Runtime: python3.12
+      Timeout: 15
+      MemorySize: 128
+      DeadLetterQueue:
+        Type: SQS
+        TargetArn: !GetAtt IncidentDLQ.Arn
+      Policies:
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt IncidentDLQ.QueueName
+        # add only what your handler really calls (e.g. SNS publish)
+
+  # Replace both patterns with your files from monitoring/patterns
+  Rule1:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub cloudguardian-sg-open-${Env}
+      EventPattern:
+        source: [aws.ec2]
+        detail-type: [AWS API Call via CloudTrail]
+        detail:
+          eventName: [AuthorizeSecurityGroupIngress]
+      Targets:
+        - Id: handler
+          Arn: !GetAtt IncidentFunction.Arn
+          DeadLetterConfig: { Arn: !GetAtt IncidentDLQ.Arn }
+
+  Rule2:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub cloudguardian-trail-tamper-${Env}
+      EventPattern:
+        source: [aws.cloudtrail]
+        detail-type: [AWS API Call via CloudTrail]
+        detail:
+          eventName: [StopLogging, DeleteTrail, UpdateTrail]
+      Targets:
+        - Id: handler
+          Arn: !GetAtt IncidentFunction.Arn
+          DeadLetterConfig: { Arn: !GetAtt IncidentDLQ.Arn }
+
+  Rule1Permission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref IncidentFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt Rule1.Arn
+
+  Rule2Permission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref IncidentFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt Rule2.Arn
+
+  DLQPolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref IncidentDLQ]
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sqs:SendMessage
+            Resource: !GetAtt IncidentDLQ.Arn
+    # ---------- Saved CloudWatch Logs Insights queries ----------
+  QueryInvalidEvents:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/1-invalid-events"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+      QueryString: |
+        fields @timestamp, reason, requestId
+        | filter event = 'invalid_event'
+        | sort @timestamp desc
+        | limit 50
+
+  QueryStorageErrors:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/2-storage-errors"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, handler, errorType, incidentId, requestId
+        | filter event = 'storage_error'
+        | sort @timestamp desc
+        | limit 50
+
+  QueryForbiddenAttempts:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/3-forbidden-attempts"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        filter event = 'forbidden'
+        | stats count() as attempts, max(@timestamp) as lastSeen by caller, action
+        | sort attempts desc
+
+  QueryUnexpectedErrors:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/4-unexpected-errors"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-get-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-list-products"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, handler, errorType, requestId
+        | filter event = 'unexpected_error'
+        | sort @timestamp desc
+        | limit 50
+
+  QuerySlowOrTimedOut:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/5-slow-or-timed-out"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-get-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-list-products"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, @log, @duration, @message
+        | filter (@type = 'REPORT' and @duration > 3000) or @message like /Task timed out/
+        | sort @timestamp desc
+        | limit 50
+
+  QueryIncidentSummary:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/6-incident-summary"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+      QueryString: |
+        filter event = 'incident_recorded'
+        | stats count() as incidents by severity, category
+        | sort incidents desc
+
+  QueryAdminActions:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/7-admin-actions"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, action, caller, productId
+        | filter event = 'admin_action'
+        | sort @timestamp desc
+        | limit 50
+
+Outputs:
+  FunctionName: { Value: !Ref IncidentFunction }
+  DlqUrl: { Value: !Ref IncidentDLQ }
+  Bucket: { Value: !Ref LogBucket }

@@ -19,3 +19,5 @@ Day 15 (2026-11-25), CloudTrail management event history and temporary EC2 secur
 | Day 18 | CloudTrail trail (first management-event copy free), S3 with 7-day expiry, SQS, Lambda, and two EventBridge rules | Estimated ₹0. Actual cost pending billing verification. |
 
 On 2026-11-28, the month-to-date account estimate rounded to US$0.00 in AWS Bills before deployment and to US$0.00 in Cost Explorer after deployment. Recheck on 2026-11-29 after usage charges have had time to post.
+
+| Day 19 | structured logs, 7 saved queries, a few Insights scans | 0 |

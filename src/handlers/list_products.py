@@ -1,10 +1,6 @@
-import logging
-
 from common.db import get_table
+from common.logs import log_error
 from common.responses import response, server_error
-
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
 
 
 def handler(event, context):
@@ -17,6 +13,6 @@ def handler(event, context):
             result = table.scan(ExclusiveStartKey=result["LastEvaluatedKey"])
             items.extend(result["Items"])
         return response(200, {"items": items, "count": len(items)})
-    except Exception:
-        logger.exception("list_products failed")
+    except Exception as exc:
+        log_error("unexpected_error", context, exc, handler="list_products")
         return server_error()
