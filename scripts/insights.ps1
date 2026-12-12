@@ -8,13 +8,18 @@ function Invoke-Insights {
     $end   = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
     $start = $end - ($Hours * 3600)
     $id = aws logs start-query --log-group-names $LogGroups --start-time $start --end-time $end --query-string $Query --region $Region --query queryId --output text
-    $r = $null
+    if ($LASTEXITCODE -ne 0 -or -not $id) { throw "Could not start the Logs Insights query" }
+
     for ($i = 0; $i -lt 30; $i++) {
         Start-Sleep -Seconds 2
-        $r = aws logs get-query-results --query-id $id --region $Region | ConvertFrom-Json
-        if ($r.status -in "Complete", "Failed", "Cancelled", "Timeout") { break }
+        $result = aws logs get-query-results --query-id $id --region $Region --output json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0) { throw "Could not get results for Logs Insights query $id" }
+        if ($result.status -eq "Complete") { return $result }
+        if ($result.status -in "Failed", "Cancelled", "Timeout", "Unknown") {
+            throw "Logs Insights query $id ended with status $($result.status)"
+        }
     }
-    return $r
+    throw "Logs Insights query $id did not complete within the polling window"
 }
 
 function Get-Count($result) {

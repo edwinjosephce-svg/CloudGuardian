@@ -2,6 +2,14 @@ AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: CloudGuardian - products API with Cognito login
 
+Parameters:
+  AlertEmail:
+    Type: String
+    Default: ''
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, '']]
+
 Globals:
   Function:
     Runtime: python3.12
@@ -18,9 +26,14 @@ Resources:
     Type: AWS::DynamoDB::Table
     Properties:
       BillingMode: PAY_PER_REQUEST
+
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
       AttributeDefinitions:
         - AttributeName: productId
           AttributeType: S
+
       KeySchema:
         - AttributeName: productId
           KeyType: HASH
@@ -28,6 +41,8 @@ Resources:
   IncidentsTable:
     Type: AWS::DynamoDB::Table
     Properties:
+      StreamSpecification:
+        StreamViewType: NEW_IMAGE
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
         - AttributeName: incidentId
@@ -343,6 +358,187 @@ Resources:
                   - StopLogging
                   - DeleteTrail
 
+  # ---------- Saved CloudWatch Logs Insights queries ----------
+  QueryInvalidEvents:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/1-invalid-events"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+      QueryString: |
+        fields @timestamp, reason, requestId
+        | filter event = 'invalid_event'
+        | sort @timestamp desc
+        | limit 50
+
+  QueryStorageErrors:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/2-storage-errors"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, handler, errorType, incidentId, requestId
+        | filter event = 'storage_error'
+        | sort @timestamp desc
+        | limit 50
+
+  QueryForbiddenAttempts:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/3-forbidden-attempts"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        filter event = 'forbidden'
+        | stats count() as attempts, max(@timestamp) as lastSeen by caller, action
+        | sort attempts desc
+
+  QueryUnexpectedErrors:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/4-unexpected-errors"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-get-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-list-products"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, handler, errorType, requestId
+        | filter event = 'unexpected_error'
+        | sort @timestamp desc
+        | limit 50
+
+  QuerySlowOrTimedOut:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/5-slow-or-timed-out"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-get-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-list-products"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, @log, @duration, @message
+        | filter (@type = 'REPORT' and @duration > 3000) or @message like /Task timed out/
+        | sort @timestamp desc
+        | limit 50
+
+  QueryIncidentSummary:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/6-incident-summary"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-incident-handler"
+      QueryString: |
+        filter event = 'incident_recorded'
+        | stats count() as incidents by severity, category
+        | sort incidents desc
+
+  QueryAdminActions:
+    Type: AWS::Logs::QueryDefinition
+    Properties:
+      Name: !Sub "${AWS::StackName}/7-admin-actions"
+      LogGroupNames:
+        - !Sub "/aws/lambda/${AWS::StackName}-create-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-update-product"
+        - !Sub "/aws/lambda/${AWS::StackName}-delete-product"
+      QueryString: |
+        fields @timestamp, action, caller, productId
+        | filter event = 'admin_action'
+        | sort @timestamp desc
+        | limit 50
+
+  IncidentAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-incident-alerts'
+
+  IncidentAlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref IncidentAlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  IncidentAlertFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-incident-alert'
+      Handler: handlers.incident_alert.handler
+
+      Environment:
+        Variables:
+          ALERT_TOPIC_ARN: !Ref IncidentAlertsTopic
+          INCIDENTS_TABLE_NAME: !Ref IncidentsTable
+
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt IncidentsTable.Arn
+            - Effect: Allow
+              Action:
+                - dynamodb:DescribeStream
+                - dynamodb:GetRecords
+                - dynamodb:GetShardIterator
+                - dynamodb:ListStreams
+              Resource: !GetAtt IncidentsTable.StreamArn
+
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: !Ref IncidentAlertsTopic
+
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt IncidentDeadLetterQueue.Arn
+
+  IncidentAlertTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt IncidentsTable.StreamArn
+      FunctionName: !Ref IncidentAlertFunction
+      StartingPosition: TRIM_HORIZON
+      BatchSize: 1
+      Enabled: true
+      MaximumRetryAttempts: 2
+      MaximumRecordAgeInSeconds: 3600
+      DestinationConfig:
+        OnFailure:
+          Destination: !GetAtt IncidentDeadLetterQueue.Arn
+  ListIncidentsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-list-incidents'
+      Handler: handlers.list_incidents.handler
+
+      Environment:
+        Variables:
+          INCIDENTS_TABLE_NAME: !Ref IncidentsTable
+
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt IncidentsTable.Arn
+
+      Events:
+        ListIncidents:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /incidents
+            Method: get
+
 Outputs:
   ApiUrl:
     Value: !Sub "https://${CloudGuardianApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
@@ -362,3 +558,5 @@ Outputs:
     Value: !Ref IncidentDeadLetterQueue
   IncidentHandlerName:
     Value: !Ref IncidentHandlerFunction
+  IncidentAlertsTopicArn:
+    Value: !Ref IncidentAlertsTopic

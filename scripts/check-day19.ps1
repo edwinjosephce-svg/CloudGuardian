@@ -15,8 +15,11 @@ $incident = "/aws/lambda/$Stack-incident-handler"
 $writers  = @("create-product", "update-product", "delete-product") | ForEach-Object { "/aws/lambda/$Stack-$_" }
 
 # 1. Saved queries
-$defs = @((aws logs describe-query-definitions --query-definition-name-prefix "$Stack/" --region $Region | ConvertFrom-Json).queryDefinitions)
-Add-Check "Seven saved queries exist" ($defs.Count -eq 7) "$($defs.Count) found"
+$definitions = aws logs describe-query-definitions --query-definition-name-prefix $Stack --region $Region --output json
+if ($LASTEXITCODE -ne 0) { throw "Could not list saved CloudWatch queries" }
+$defs = @(($definitions | ConvertFrom-Json).queryDefinitions | Where-Object { $_.name -like "$Stack/*" })
+$uniqueNames = @($defs | Select-Object -ExpandProperty name -Unique)
+Add-Check "Seven saved queries exist" ($defs.Count -eq 7 -and $uniqueNames.Count -eq 7) "$($defs.Count) found, $($uniqueNames.Count) unique"
 
 # 2. No leftover free-text logging in the code
 $old = @(Get-ChildItem "$PSScriptRoot\..\src" -Recurse -Filter *.py | Select-String -Pattern "print\(|logger\.exception|logger\.info")
