@@ -103,12 +103,25 @@ jobs:
             --region ap-south-1 \
             --output-template-file packaged.yaml
 
-      - name: Preview deployment
+      - name: Deploy application
         run: |
           aws cloudformation deploy \
             --template-file packaged.yaml \
             --stack-name cloudguardian-dev \
             --region ap-south-1 \
             --capabilities CAPABILITY_IAM \
-            --no-execute-changeset \
             --no-fail-on-empty-changeset
+            
+      - name: Verify API health
+        run: |
+          HEALTH_URL=$(aws cloudformation describe-stacks \
+            --stack-name cloudguardian-dev \
+            --region ap-south-1 \
+            --query "Stacks[0].Outputs[?OutputKey=='HealthUrl'].OutputValue | [0]" \
+            --output text)
+
+          curl --fail --silent --show-error \
+            --retry 3 \
+            "$HEALTH_URL"
+
+          echo "CloudGuardian deployment verified successfully"
