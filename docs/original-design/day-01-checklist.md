@@ -9,7 +9,7 @@ Do these in order. Parts marked YOU need your AWS account and cannot be done fro
 - [ ] Enable IAM access to billing information for that admin user (Account settings).
 - [ ] Open Billing, then Budgets. Create monthly cost budgets with email alerts at about INR 200, INR 500 and INR 800 (budgets may be in USD, so convert roughly).
 - [ ] Turn on cost anomaly detection if it is offered on your account.
-- [ ] Note which plan your account is on (free plan or paid plan with credits) and what it says about limits. Write it in `docs/cost-analysis.md`.
+- [ ] Note which plan your account is on (free plan or paid plan with credits) and what it says about limits. Write it in `docs/original-design/cost-plan.md`.
 - [ ] Choose one Region and use it for the whole project. Write it down: ____________
 
 ## B. Repository (YOU, about 20 minutes)
