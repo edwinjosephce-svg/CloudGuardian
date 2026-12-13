@@ -1,12 +1,14 @@
-name: CloudGuardian CI
+name: CloudGuardian CI/CD
 
 on:
   push:
     branches:
       - main
+
   pull_request:
     branches:
       - main
+
   workflow_dispatch:
 
 permissions:
@@ -14,6 +16,7 @@ permissions:
 
 jobs:
   test-and-validate:
+    name: Test and Validate
     runs-on: ubuntu-latest
 
     steps:
@@ -48,10 +51,11 @@ jobs:
         run: |
           echo "Owner ID: ${{ github.repository_owner_id }}"
           echo "Repository ID: ${{ github.repository_id }}"
-  aws-authentication:
-    deploy:
-      needs: test-and-validate
-      runs-on: ubuntu-latest
+
+  deploy:
+    name: Deploy CloudGuardian
+    needs: test-and-validate
+    runs-on: ubuntu-latest
 
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
 
