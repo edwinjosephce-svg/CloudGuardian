@@ -538,6 +538,29 @@ Resources:
             RestApiId: !Ref CloudGuardianApi
             Path: /incidents
             Method: get
+  UpdateIncidentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-update-incident'
+      Handler: handlers.update_incident.handler
+
+      Environment:
+        Variables:
+          INCIDENTS_TABLE_NAME: !Ref IncidentsTable
+
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt IncidentsTable.Arn
+
+      Events:
+        UpdateIncident:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CloudGuardianApi
+            Path: /incidents/{incidentId}
+            Method: patch
 
 Outputs:
   ApiUrl:
