@@ -49,22 +49,62 @@ jobs:
           echo "Owner ID: ${{ github.repository_owner_id }}"
           echo "Repository ID: ${{ github.repository_id }}"
   aws-authentication:
+    deploy:
     needs: test-and-validate
     runs-on: ubuntu-latest
 
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    concurrency:
+      group: cloudguardian-dev-deployment
+      cancel-in-progress: false
 
     permissions:
       id-token: write
       contents: read
 
     steps:
-      - name: Configure AWS credentials using OIDC
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install AWS SAM CLI
+        uses: aws-actions/setup-sam@v2
+
+      - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-south-1
-          role-session-name: CloudGuardianGitHubActions
+          role-session-name: CloudGuardianDeployment
 
-      - name: Verify AWS authentication
+      - name: Verify AWS identity
         run: aws sts get-caller-identity
+
+      - name: Build application
+        run: sam build
+
+      - name: Package application
+        env:
+          SAM_ARTIFACT_BUCKET: ${{ vars.SAM_ARTIFACT_BUCKET }}
+        run: |
+          sam package \
+            --template-file .aws-sam/build/template.yaml \
+            --s3-bucket "$SAM_ARTIFACT_BUCKET" \
+            --s3-prefix cloudguardian-dev \
+            --region ap-south-1 \
+            --output-template-file packaged.yaml
+
+      - name: Preview deployment
+        run: |
+          aws cloudformation deploy \
+            --template-file packaged.yaml \
+            --stack-name cloudguardian-dev \
+            --region ap-south-1 \
+            --capabilities CAPABILITY_IAM \
+            --no-execute-changeset \
+            --no-fail-on-empty-changeset
