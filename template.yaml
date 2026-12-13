@@ -562,6 +562,18 @@ Resources:
             Path: /incidents/{incidentId}
             Method: patch
 
+  ListIncidentsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-list-incidents'
+      RetentionInDays: 7
+
+  UpdateIncidentLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-update-incident'
+      RetentionInDays: 7
+
 Outputs:
   ApiUrl:
     Value: !Sub "https://${CloudGuardianApi}.execute-api.${AWS::Region}.amazonaws.com/Prod"
