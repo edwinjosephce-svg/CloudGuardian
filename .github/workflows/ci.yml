@@ -48,3 +48,23 @@ jobs:
         run: |
           echo "Owner ID: ${{ github.repository_owner_id }}"
           echo "Repository ID: ${{ github.repository_id }}"
+  aws-authentication:
+    needs: test-and-validate
+    runs-on: ubuntu-latest
+
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-session-name: CloudGuardianGitHubActions
+
+      - name: Verify AWS authentication
+        run: aws sts get-caller-identity
